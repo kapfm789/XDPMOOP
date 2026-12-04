@@ -4,8 +4,8 @@ Hệ thống quản lý bán hàng và tồn kho đa kênh (Omnichannel Inventor
 
 | Mục | Nội dung |
 | --- | --- |
-| Phiên bản | 1.4 |
-| Ngày | 2026-11-18 |
+| Phiên bản | 1.5 |
+| Ngày | 2026-12-04 |
 | Trạng thái | Bản chốt phase 10 (URS bàn giao), khớp tài liệu `docs/` và code trên `main` |
 | Người soạn | Nhóm OISM |
 | Khuôn tham khảo | ISO/IEC/IEEE 29148 (kế thừa IEEE 830) |
@@ -626,6 +626,20 @@ erDiagram
 | `insights` | SALES_FACT, STOCK_SNAPSHOT, DAILY_AGGREGATE, FORECAST_RUN, FORECAST_RESULT; bản sao `sku_names` |
 
 Dòng sổ kho trỏ tới chứng từ nguồn bằng cặp `reference_type`, `reference_id` (phiếu nhập, đơn, phiếu chuyển kho hoặc phiên kiểm kê), không phải khóa ngoại, nên sơ đồ không vẽ quan hệ này.
+
+**Đối chiếu với database thật.** Có thể vẽ lại sơ đồ trên từ database `oism` bằng công cụ ERD (ví dụ DBeaver): khóa ngoại thật trong từng schema hiện ra tự động, còn các quan hệ nét đứt được khai báo thành khóa ngoại ảo, chỉ lưu trong công cụ, không tạo ràng buộc trong PostgreSQL. Bảng dưới liệt kê các tham chiếu logic giữa schema; database không có khóa ngoại nào xuyên service. Kho là thực thể BRANCH với `type = Warehouse`, không phải bảng riêng.
+
+| Cột tham chiếu | Trỏ tới | Ý nghĩa |
+| --- | --- | --- |
+| `core.orders.branch_id` | `identity.branches` | Đơn xuất hàng từ chi nhánh |
+| `core.branch_refs.branch_id` | `identity.branches` | Bản sao chi nhánh ở `core` |
+| `channel.channel_shops.branch_id` | `identity.branches` | Shop trên sàn xuất hàng từ chi nhánh |
+| `identity.users.branch_id` | `identity.branches` | Thu ngân gắn với chi nhánh |
+| `core.sku_refs.sku_id` | `catalog.skus` | Bản sao SKU ở `core` |
+| `insights.sku_names.sku_id` | `catalog.skus` | Bản sao tên SKU ở `insights` |
+| `channel.webhook_events.order_id` | `core.orders` | Webhook từ sàn tạo ra đơn |
+| `insights.sales_facts.order_item_id` | `core.order_items` | Dòng đơn chiếu sang báo cáo |
+| `insights.stock_snapshots` (`tenant_id`, `branch_id`, `sku_id`) | `core.inventory_balances` | Số dư tồn chiếu sang báo cáo |
 
 #### 3.3.2 Định danh, danh mục, kênh sàn
 
@@ -1985,3 +1999,4 @@ Cả 13 ADR (gộp 18 quyết định D-01 đến D-18) đã được giảng vi
 | 1.2 | 2026-10-18 | Bản chốt phase 10: giao diện admin theo Figma (UC-REP-01, UC-REP-03), Swagger gộp ở gateway và Postman collection (T21), sơ đồ lớp UML của Domain `core`, ERD đã đối chiếu với migration của 5 service, tài liệu bàn giao ở `handover/`; RTM thêm task của phase 9 và 10 |
 | 1.3 | 2026-11-07 | Soát sơ đồ use case mục 3.2: tách hai event đồng bộ theo đúng nơi nhận, thêm quan hệ đơn thủ công kích hoạt thông báo, quan hệ cảnh báo tồn với UC-INV-05, ghi chú phạm vi «extend» của in hóa đơn và cột giá vốn ẩn với Staff |
 | 1.4 | 2026-11-18 | Thêm bảng nhóm thực hiện; mục 8 thêm cột kết quả kiểm thử chấp nhận theo báo cáo kiểm thử; mục 10.2 thêm giới hạn ghi đơn ở mức bão hòa; xếp lại lịch sử thay đổi theo phiên bản |
+| 1.5 | 2026-12-04 | Mục 3.3.1 thêm đoạn đối chiếu ERD với database thật và bảng tham chiếu logic giữa các schema |
